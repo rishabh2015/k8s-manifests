@@ -1,0 +1,25 @@
+# Identical to manifests/configmap-common.yaml - kind nodes run as containers on the
+# same Docker Desktop engine, so host.docker.internal resolves the same way it does
+# under Docker Desktop's own Kubernetes.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ripik-common-config
+  namespace: ripik-platform
+data:
+  KAFKA_BOOTSTRAP: "host.docker.internal:9092"
+  POSTGRES_HOST: "host.docker.internal"
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: "hackathon"
+  TIMESCALE_HOST: "host.docker.internal"
+  TIMESCALE_PORT: "5433"
+  TIMESCALE_DB: "telemetry"
+  MONGO_URI: "mongodb://dev:devpass@host.docker.internal:27017/inference?authSource=admin"
+  REDIS_HOST: "host.docker.internal"
+  REDIS_PORT: "6379"
+  RABBIT_HOST: "host.docker.internal"
+  RABBIT_PORT: "5672"
+  OIDC_ISSUER_URI: "http://host.docker.internal:8090/realms/ripik"
+  OTLP_ENDPOINT: "http://host.docker.internal:4318/v1/traces"
+  TRACE_SAMPLE_RATE: "1.0"
+  EUREKA_URL: "http://discovery-server.ripik-platform.svc.cluster.local:8761/eureka/"

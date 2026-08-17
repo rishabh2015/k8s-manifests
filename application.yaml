@@ -1,0 +1,22 @@
+# Not part of what gets synced - applied directly to the cluster's argocd namespace.
+# Edit repoURL to your actual GitHub username once you've pushed this repo, then:
+#   kubectl apply -f application.yaml
+#
+# syncPolicy is deliberately manual again, same reasoning as the hello-argocd app: watch
+# it sit as OutOfSync and click Sync yourself the first time, before turning on
+# automated: {prune: true, selfHeal: true} as a follow-up.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ripik-platform
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/<YOUR_GITHUB_USERNAME>/k8s-manifests.git
+    targetRevision: main
+    path: manifests
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ripik-platform
+  syncPolicy: {}

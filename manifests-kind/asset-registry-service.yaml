@@ -1,0 +1,52 @@
+# nodeSelector pins this pod to the worker node labeled
+# pinned-service=asset-registry-service
+# (kubectl label node ripik-nodes-demo-worker3 pinned-service=asset-registry-service).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: asset-registry-service
+  namespace: ripik-platform
+  labels:
+    app: asset-registry-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: asset-registry-service
+  template:
+    metadata:
+      labels:
+        app: asset-registry-service
+    spec:
+      nodeSelector:
+        pinned-service: asset-registry-service
+      containers:
+        - name: asset-registry-service
+          image: ripik/asset-registry-service:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8082
+          envFrom:
+            - configMapRef:
+                name: ripik-common-config
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8082
+            initialDelaySeconds: 25
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { cpu: 1, memory: 1Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: asset-registry-service
+  namespace: ripik-platform
+spec:
+  selector:
+    app: asset-registry-service
+  ports:
+    - port: 8082
+      targetPort: 8082

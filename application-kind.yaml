@@ -1,0 +1,19 @@
+# Applied to the SECOND ArgoCD instance (the one you'll install into the kind cluster,
+# separate from the one already running under Docker Desktop's Kubernetes). Same repo as
+# application.yaml, different path - manifests-kind/ instead of manifests/ - so this
+# never touches what's already synced and running under Docker Desktop's cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ripik-platform-nodes-demo
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/<YOUR_GITHUB_USERNAME>/k8s-manifests.git
+    targetRevision: main
+    path: manifests-kind
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ripik-platform
+  syncPolicy: {}

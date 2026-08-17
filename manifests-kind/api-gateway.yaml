@@ -1,0 +1,56 @@
+# nodeSelector pins this pod to the worker node labeled pinned-service=api-gateway
+# (kubectl label node ripik-nodes-demo-worker pinned-service=api-gateway).
+# nodePort is fixed at 30080 to match deploy/kind/cluster-config.yaml's extraPortMappings
+# - kind doesn't auto-map NodePorts to localhost the way Docker Desktop does, so without
+# both sides agreeing on 30080 explicitly, nothing on the host could reach it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+  namespace: ripik-platform
+  labels:
+    app: api-gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api-gateway
+  template:
+    metadata:
+      labels:
+        app: api-gateway
+    spec:
+      nodeSelector:
+        pinned-service: api-gateway
+      containers:
+        - name: api-gateway
+          image: ripik/api-gateway:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: ripik-common-config
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 25
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { cpu: 1, memory: 1Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+  namespace: ripik-platform
+spec:
+  selector:
+    app: api-gateway
+  type: NodePort
+  ports:
+    - port: 8080
+      targetPort: 8080
+      nodePort: 30080

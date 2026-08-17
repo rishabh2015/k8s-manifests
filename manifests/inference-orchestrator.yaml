@@ -1,0 +1,60 @@
+# Two ports: 8084 is the HTTP/actuator port, 9095 is the embedded mock AI engine's gRPC
+# port (INFERENCE_EMBEDDED defaults to true, so no real Triton server is needed here).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inference-orchestrator
+  namespace: ripik-platform
+  labels:
+    app: inference-orchestrator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: inference-orchestrator
+  template:
+    metadata:
+      labels:
+        app: inference-orchestrator
+    spec:
+      containers:
+        - name: inference-orchestrator
+          image: ripik/inference-orchestrator:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8084
+            - containerPort: 9095
+          envFrom:
+            - configMapRef:
+                name: ripik-common-config
+          readinessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8084
+            initialDelaySeconds: 25
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8084
+            initialDelaySeconds: 45
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { cpu: 1, memory: 1Gi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inference-orchestrator
+  namespace: ripik-platform
+spec:
+  selector:
+    app: inference-orchestrator
+  ports:
+    - name: http
+      port: 8084
+      targetPort: 8084
+    - name: grpc-engine
+      port: 9095
+      targetPort: 9095
