@@ -1,0 +1,33 @@
+# Fronts api-gateway only - deliberately, not every service. api-gateway is already the
+# documented single front door (auth, per-tenant rate limiting, routing to every other
+# service via Eureka), so this Ingress is what lets that front door take one L7 entrypoint
+# and load-balance it across however many api-gateway replicas are running, instead of
+# relying on a NodePort's random high port. Routing ingest-service/query-api/etc.
+# in here directly would let traffic skip api-gateway's auth and rate limiting - don't.
+#
+# Requires the ingress-nginx controller installed once per cluster:
+#   kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/cloud/deploy.yaml
+#   kubectl get pods -n ingress-nginx -w   # wait for the controller pod to be Running
+#
+# Docker Desktop auto-binds the controller's LoadBalancer Service to localhost, so once
+# this Ingress is synced, http://localhost/ routes to api-gateway - no NodePort digging.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ripik-platform
+  namespace: ripik-platform
+  annotations:
+    # Gateway does its own JWT validation; nginx doesn't need to buffer/inspect the body.
+    nginx.ingress.kubernetes.io/proxy-body-size: "8m"
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway
+                port:
+                  number: 8080
